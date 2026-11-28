@@ -7,13 +7,13 @@
 #include <Wire.h>               // I2C Library
 #include <SPI.h>                // SPI Library
 
-// Pins
-Adafruit_BMP280 bmp;            // Temperature Pins
 
 // Global Variables
     // TEMPERATURE
+Adafruit_BMP280 bmp;            // Temperature Pins
 const int NUM_READINGS = 10;
 float temp[NUM_READINGS];       // Initialize Temperature Array
+float averageTemp = 0;          // Initialize Average Temperature
 
     // OLED DISPLAY
 unsigned long lastOLEDTime = 0; // Time of Last OLED Update
@@ -34,22 +34,24 @@ Adafruit_SSD1306 display(       // OLED Object
 	OLED_CS
 );
 
-    // POTENTIOMETER
-#define POT_PIN 34
+    // FAN CONTROL
+#define POT_PIN 34              // Potentiometer Pin
+#define FAN_PIN 14              // Fan Pin
+int tempThresh = 0;             // Initialize Temperature Threshold
+
     // HELP BUTTON
 volatile const int HELP_BUTTON = 25;
+
 
 // Functions
     // TEMPERATURE
 float getAverage() {
-    // Store Last 10 Temperature Readings
-    for (int t = 0; t < NUM_READINGS; t++)
+    for (int t = 0; t < NUM_READINGS; t++)      // Store Last 10 Temperature Readings
     {
         temp[t] = bmp.readTemperature();
         delay(50);
     }
-    // Get Average Temperautre of Last 10 Temperature Readings
-    long sum = 0;
+    long sum = 0;                               // Get Average Temperautre of Last 10 Temperature Readings
     for (int t = 0; t < NUM_READINGS; t++) 
     {
         sum = sum + temp[t];
@@ -61,17 +63,21 @@ float getAverage() {
 float getTempThresh()
 {
     int potVal = analogRead(POT_PIN);               // Reads Potentiometer Resistance
-    int tempThresh = map(potVal, 0, 4095, 20, 50);  // Fan Will Only Turn On if Temperature > 20
+    tempThresh = map(potVal, 0, 4095, 20, 50);  // Fan Will Only Turn On if Temperature >= 20
     return tempThresh;
 }
 
     // FAN CONTROL
-void fanSpeed () {
-    
+float fanControl()
+{
+    tempThresh = getTempThresh();                               // Get Temperature Threshold from Potentiometer
+    averageTemp = getAverage();                                 // Get Average of Last 10 Temperature Readings
+    int pwmSpeed = map (averageTemp, tempThresh, 50, 0, 255);   // Map Average Temperature to PWM Speed
+    return pwmSpeed;
 }
 
     // HELP BUTTON
-ISR_RAM
+//ISR_RAM
 
 
 
@@ -105,7 +111,7 @@ if (millis() - lastOLEDTime >= 2000)    // Update OLED Display Every 2 Seconds
     lastOLEDTime = millis();
 
     // TEMPERATURE
-    float averageTemp = getAverage();       // Get Average of Last 10 Temperature Readings
+    averageTemp = getAverage();       // Get Average of Last 10 Temperature Readings
 
     // Display Average Temperature & Room State on OLED Display
     display.clearDisplay();                 // Clear Display
@@ -118,6 +124,11 @@ if (millis() - lastOLEDTime >= 2000)    // Update OLED Display Every 2 Seconds
     }
 
 // FAN CONTROL
+int pwmSpeed = fanControl();   // Get PWM Speed from Fan Control Function
+if (averageTemp >= tempThresh && roomStatus == "Occupied")
+{
+    analogWrite(FAN_PIN, pwmSpeed);
+}
 
 }
 
