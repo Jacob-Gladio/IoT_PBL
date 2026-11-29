@@ -33,9 +33,9 @@ bool indicatorOn = false; // states if the program is running
 String lastUID = ""; // the last UID that was read
 unsigned long lastScanTime = 0; // the time when the last UID was read  
 
-// the authorized UIDS, that will have permission to the room at that time
-String authorizedUIDS[] = {"C0 E5 10 5F"}; // the authorized UIDs, that will have permission to the room at that time ------- gotta complete
-int numAuthorized = 1; //number of autorized devices ------- gotta complete
+// CHANGED: Replaced hardcoded array with dynamic authorization
+String authorizedUID = "";        // Holds the UID of the current occupant (empty if free)
+bool systemInitialized = false;   // false = Room FREE (Up for grabs) true = Room OCCUPIED (Locked to authorizedUID)
 
 bool roomOccupied = false; // the state of the room if it is occupied or not
 bool buttonPressed = false;
@@ -71,13 +71,10 @@ String getUID() {
   return uid; // return the UID string
 }
 
+// CHANGED: Check against single dynamic variable instead of array
 bool isAuthorized(String uid) { // receives the card text, and returns with true or false if it respects the parameters
-  for (int i = 0; i < numAuthorized; i++) {
-    if (uid == authorizedUIDS[i]) {
-      return true; // UID is authorized 
-    }
-  }
-  return false; // UID is not authorized
+  if (!systemInitialized) return false; // Room is free, nobody authorized yet
+  return (uid == authorizedUID); // Only the current holder is authorized
 }
 
 void startIndicatorTimer(unsigned long duration) {
@@ -90,6 +87,7 @@ void redOFF() {
   digitalWrite(LED_RED, LOW);
 }
 
+// CHANGED: Added "Release Logic" in the Checkout(final else)
 void onAccessGranted(){
   Serial.println("Access granted");
   indicatorOn = false;
@@ -122,6 +120,11 @@ void onAccessGranted(){
     dataFile.print(",");
     dataFile.println("Check-out");
     dataFile.close(); // saves
+
+    //"UP FOR GRABS" ADDED HERE
+    systemInitialized = false; // Unlock the room
+    authorizedUID = "";        // Clear the previous user
+    Serial.println("Room released. Up for grabs");
   }
 }
 
@@ -136,6 +139,7 @@ void onTimerExpired(){
   Serial.println( "READY");
 }
 
+// CHANGED
 void onCardScanned(String uid){
 
 
@@ -151,6 +155,27 @@ void onCardScanned(String uid){
   Serial.print("Card UID: ");
   Serial.println(uid);
 
+  // SCENARIO 1: ROOM IS FREE -> ANY card claims it
+  if (!systemInitialized) {
+    authorizedUID = uid;       // This card becomes the authorized one
+    systemInitialized = true;  // Lock the room to this card
+    roomOccupied = true;       // Force occupied state
+    
+    digitalWrite(LED_GREEN, HIGH);
+    digitalWrite(LED_RED, LOW);
+    Serial.print("Room CLAIMED by: ");
+    Serial.println(authorizedUID);
+    Serial.println("Room: OCCUPIED");
+    
+    dataFile = SD.open("/checkins.csv", FILE_APPEND);
+    dataFile.print(millis() / 1000);
+    dataFile.print(",");
+    dataFile.println("Check-in");
+    dataFile.close();
+    return; // Exit immediately, do not run toggle logic below
+  }
+
+  // SCENARIO 2: ROOM IS OCCUPIED -> Only authorized card toggles
   if(isAuthorized(uid) == true){
     onAccessGranted();
   }
@@ -158,6 +183,7 @@ void onCardScanned(String uid){
     onAccessDenied();
   }
 }
+
 
 
 void setup() {
