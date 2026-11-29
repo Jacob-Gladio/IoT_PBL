@@ -184,6 +184,36 @@ void onCardScanned(String uid){
   }
 }
 
+ // void handleDataPage() {
+  // Calls the placeholder functions (will return live data once teammate code is added)
+  float avgTemp = getAverageTemperature();
+  int fanLvl = getFanLevel();
+  uint8_t statusB = getStatusByte(fanLvl);
+
+  // 1. Create a JSON Document (Reference Sheet Syntax: JsonDocument doc;)
+  JsonDocument doc;
+
+  // 2. Add Key and Value pairs (Reference Sheet Syntax: doc["key"] = value;)
+  doc["room_status"] = roomOccupied ? "Occupied" : "Free";
+  doc["average_temp"] = avgTemp;
+  doc["fan_level"] = fanLvl;
+  doc["status_byte"] = statusB;
+
+  // 3. Serialize JSON to String (Reference Sheet Syntax: serializeJson(doc, output))
+  String jsonResponse;
+  serializeJson(doc, jsonResponse);
+
+  // 4. Send HTTP 200 response to client
+  server.send(200, "application/json", jsonResponse);
+}
+
+// Web Server Handler for Root URL "/"
+void handleRootPage() {
+  String html = "<html><body><h1>ESP32 Access Point Active</h1>";
+  html += "<p>Access the JSON data endpoint at: <a href='/data'>/data</a></p>";
+  html += "</body></html>";
+  server.send(200, "text/html", html);
+}
 
 
 void setup() {
@@ -213,6 +243,15 @@ void setup() {
 
   Serial.println("tap a card...");
   Serial.println(" Room: FREE");
+  
+  WiFi.softAP(ssid, password);
+  Serial.print("AP IP Address: ");
+  Serial.println(WiFi.softAPIP());
+  
+  server.on("/", handleRootPage);
+  server.on("/data", handleDataPage);
+  server.begin();
+
 
 
 }
@@ -239,4 +278,5 @@ void loop() {
       digitalWrite(LED_RED, LOW);
     }
   }
+  server.handleClient(); // handle web server requests
 }
