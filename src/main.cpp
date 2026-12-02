@@ -43,7 +43,8 @@ const int PWM_RES = 11;         // PWM Resolution (11 bits: 0-2047)
 
     // HELP BUTTON
 #define HELP_BUTTON 25
-
+volatile bool helpButtonFlag = false;
+volatile unsigned long lastChangeHelp = 0;
 
     // ROOM STATE
 bool roomOccupied = false;      // Initialize Room State
@@ -82,7 +83,14 @@ float fanControl()
 }
 
     // HELP BUTTON
-//ISR_RAM
+void IRAM_ATTR helpButton_ISR()
+{
+    if (millis() - lastChangeHelp > 200)
+    {
+        lastChangeHelp = millis();
+        helpButtonFlag = true;
+    }
+}
 
 
 
@@ -111,14 +119,14 @@ void setup() {
     ledcAttach(FAN_PIN, PWM_FREQ, PWM_RES);   // Attach PWM Channel to Fan Pin
 
     // HELP BUTTON
-    pinMode(HELP_BUTTON, INPUT_PULLUP);
-    
+    attachInterrupt(digitalPinToInterrupt(HELP_BUTTON), helpButton_ISR(), FALLING);
+
 }
 
 void loop() {
 // OLED DISPLAY
 if (millis() - lastOLEDTime >= 2000)    // Update OLED Display Every 2 Seconds
-    {
+{
     lastOLEDTime = millis();
 
     // TEMPERATURE
@@ -133,7 +141,7 @@ if (millis() - lastOLEDTime >= 2000)    // Update OLED Display Every 2 Seconds
     display.print("Room Occupied: ");
     display.println(roomOccupied);
     display.display();                      // Update Display
-    }
+}
 
 // FAN CONTROL
 int pwmSpeed = fanControl();   // Get PWM Speed from Fan Control Function
@@ -141,6 +149,9 @@ if (averageTemp >= tempThresh && roomOccupied == true)
 {
     ledcWrite(FAN_PIN, pwmSpeed);
 }
+
+// HELP BUTTON
+
 
 }
 
