@@ -38,10 +38,15 @@ Adafruit_SSD1306 display(       // OLED Object
 #define POT_PIN 34              // Potentiometer Pin
 #define FAN_PIN 14              // Fan Pin
 int tempThresh = 0;             // Initialize Temperature Threshold
+const int PWM_FREQ = 20000;     // PWM Frequency (Hz)
+const int PWM_RES = 11;         // PWM Resolution (11 bits: 0-2047)
 
     // HELP BUTTON
-volatile const int HELP_BUTTON = 25;
+#define HELP_BUTTON 25
 
+
+    // ROOM STATE
+bool roomOccupied = false;      // Initialize Room State
 
 // Functions
     // TEMPERATURE
@@ -63,7 +68,7 @@ float getAverage() {
 float getTempThresh()
 {
     int potVal = analogRead(POT_PIN);               // Reads Potentiometer Resistance
-    tempThresh = map(potVal, 0, 4095, 20, 50);  // Fan Will Only Turn On if Temperature >= 20
+    tempThresh = map(potVal, 0, 4095, 20, 50);      // Fan Will Only Turn On if Temperature >= 20
     return tempThresh;
 }
 
@@ -72,7 +77,7 @@ float fanControl()
 {
     tempThresh = getTempThresh();                               // Get Temperature Threshold from Potentiometer
     averageTemp = getAverage();                                 // Get Average of Last 10 Temperature Readings
-    int pwmSpeed = map (averageTemp, tempThresh, 50, 0, 255);   // Map Average Temperature to PWM Speed
+    int pwmSpeed = map (averageTemp, tempThresh, 50, 0, 2047);  // Map Average Temperature to PWM Speed
     return pwmSpeed;
 }
 
@@ -102,6 +107,12 @@ void setup() {
     analogSetAttenuation(ADC_11db);         // Measure 0-3.3V Range
     pinMode(POT_PIN, INPUT);
 
+    // FAN CONTROL
+    ledcAttach(FAN_PIN, PWM_FREQ, PWM_RES);   // Attach PWM Channel to Fan Pin
+
+    // HELP BUTTON
+    pinMode(HELP_BUTTON, INPUT_PULLUP);
+    
 }
 
 void loop() {
@@ -119,15 +130,16 @@ if (millis() - lastOLEDTime >= 2000)    // Update OLED Display Every 2 Seconds
     display.print("Temp: ");                // Display Text
     display.print(averageTemp);             // Display Average Temperature
     display.println(" C");                  // Display Text
-    // display.println(Room State);
+    display.print("Room Occupied: ");
+    display.println(roomOccupied);
     display.display();                      // Update Display
     }
 
 // FAN CONTROL
 int pwmSpeed = fanControl();   // Get PWM Speed from Fan Control Function
-if (averageTemp >= tempThresh && roomStatus == "Occupied")
+if (averageTemp >= tempThresh && roomOccupied == true)
 {
-    analogWrite(FAN_PIN, pwmSpeed);
+    ledcWrite(FAN_PIN, pwmSpeed);
 }
 
 }
