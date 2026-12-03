@@ -40,12 +40,16 @@ Adafruit_SSD1306 display(       // OLED Object
 int tempThresh = 0;             // Initialize Temperature Threshold
 int pwmSpeed = 0;               // Initialize PWM Speed
 const int PWM_FREQ = 5000;      // PWM Frequency (Hz)
-const int PWM_RES = 8;          // PWM Resolution (11 bits: 0-2047)
+const int PWM_RES = 8;          // PWM Resolution (8 bits: 0-255)
 
     // HELP BUTTON
 #define HELP_BUTTON 25
 volatile bool helpButtonFlag = false;
 volatile unsigned long lastChangeHelp = 0;
+
+    // BIT WISE
+byte sysState = 0;
+byte bitWise = 0;
 
     // ROOM STATE
 bool roomOccupied = false;      // Initialize Room State
@@ -58,7 +62,7 @@ float getAverage() {
         temp[t] = bmp.readTemperature();
         delay(50);
     }
-    long sum = 0;                               // Get Average Temperautre of Last 10 Temperature Readings
+    float sum = 0;                               // Get Average Temperautre of Last 10 Temperature Readings
     for (int t = 0; t < NUM_READINGS; t++) 
     {
         sum = sum + temp[t];
@@ -79,7 +83,7 @@ float fanControl()
 {
     tempThresh = getTempThresh();                               // Get Temperature Threshold from Potentiometer
     averageTemp = getAverage();                                 // Get Average of Last 10 Temperature Readings
-    int pwmSpeed = map (averageTemp, tempThresh, 50, 64, 255);  // Map Average Temperature to PWM Speed
+    pwmSpeed = map (averageTemp, tempThresh, 50, 64, 255);  // Map Average Temperature to PWM Speed
     return pwmSpeed;
 }
 
@@ -92,8 +96,28 @@ void IRAM_ATTR helpButton_ISR()
         helpButtonFlag = true;
     }
 }
+void onHelpButtonPressed()
+{
+    systemState2();
+    Serial.println("Help Button Pressed!");
+}
 
-
+    // BIT WISE
+void systemState0()             // Room State
+{
+    bitWise |= 0x01;            // Room Occupied
+    sysState = bitWise & 0x0F;  // Mask
+}
+void systemState1()             // Temperature
+{
+    sysState |= 0x02;           // Temperature too hot
+    sysState = bitWise & 0x0F;  // Mask
+}
+void systemState2()             // Help Button
+{
+    sysState |= 0x04;           // Help Button Pressed
+    sysState = bitWise & 0x0F;  // Mask
+}
 
 void setup() {
 // Initialize Components
@@ -125,7 +149,8 @@ void setup() {
     ledcAttach(FAN_PIN, PWM_FREQ, PWM_RES);   // Attach PWM Channel to Fan Pin
 
     // HELP BUTTON
-    //attachInterrupt(digitalPinToInterrupt(HELP_BUTTON), helpButton_ISR(), FALLING);
+    pinMode(HELP_BUTTON, INPUT_PULLUP);
+    attachInterrupt(digitalPinToInterrupt(HELP_BUTTON), helpButton_ISR, FALLING);
 
 }
 
@@ -156,34 +181,18 @@ if (millis() - lastOLEDTime >= 2000)    // Update OLED Display Every 2 Seconds
 }
 
 // FAN CONTROL
-int pwmSpeed = fanControl();   // Get PWM Speed from Fan Control Function
+pwmSpeed = fanControl();   // Get PWM Speed from Fan Control Function
 if (averageTemp >= tempThresh && roomOccupied == true)
 {
     ledcWrite(FAN_PIN, pwmSpeed);
 }
 
 // HELP BUTTON
-
-
+if (helpButtonFlag == true)
+{
+  helpButtonFlag = false;
+  onHelpButtonPressed();
 }
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-// TESTS
-
- // Check for temperature readings Loop
-    //Serial.println(bmp.readTemperature());
+}
