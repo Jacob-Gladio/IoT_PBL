@@ -38,8 +38,9 @@ Adafruit_SSD1306 display(       // OLED Object
 #define POT_PIN 34              // Potentiometer Pin
 #define FAN_PIN 14              // Fan Pin
 int tempThresh = 0;             // Initialize Temperature Threshold
-const int PWM_FREQ = 20000;     // PWM Frequency (Hz)
-const int PWM_RES = 11;         // PWM Resolution (11 bits: 0-2047)
+int pwmSpeed = 0;               // Initialize PWM Speed
+const int PWM_FREQ = 5000;      // PWM Frequency (Hz)
+const int PWM_RES = 8;          // PWM Resolution (11 bits: 0-2047)
 
     // HELP BUTTON
 #define HELP_BUTTON 25
@@ -69,7 +70,7 @@ float getAverage() {
 float getTempThresh()
 {
     int potVal = analogRead(POT_PIN);               // Reads Potentiometer Resistance
-    tempThresh = map(potVal, 0, 4095, 20, 50);      // Fan Will Only Turn On if Temperature >= 20
+    tempThresh = map(potVal, 0, 4095, 10, 40);      // Fan Will Only Turn On if Temperature >= 20
     return tempThresh;
 }
 
@@ -78,7 +79,7 @@ float fanControl()
 {
     tempThresh = getTempThresh();                               // Get Temperature Threshold from Potentiometer
     averageTemp = getAverage();                                 // Get Average of Last 10 Temperature Readings
-    int pwmSpeed = map (averageTemp, tempThresh, 50, 0, 2047);  // Map Average Temperature to PWM Speed
+    int pwmSpeed = map (averageTemp, tempThresh, 50, 64, 255);  // Map Average Temperature to PWM Speed
     return pwmSpeed;
 }
 
@@ -100,7 +101,12 @@ void setup() {
 
     // TEMPERATURE
     Wire.begin();           // Initialize I2C
-    bmp.begin(0x76);        // Initialize BMP280 Sensor
+    if(!bmp.begin(0x76))    // Initialize BMP280 Sensor
+    { 
+    Serial.println("BMP280 Not Found"); 
+    while(true); 
+    }
+    Serial.println("BMP280 Found");
 
     // OLED DISPLAY
     display.begin(SSD1306_SWITCHCAPVCC);    // Initialize OLED
@@ -111,7 +117,7 @@ void setup() {
     display.display();                      // Update Display
 
     // POTENTIOMETER ADC
-    analogReadResolution(12);               // Set Analog 12 Bit Resolution
+    analogReadResolution(8);               // Set Analog 8 Bit Resolution
     analogSetAttenuation(ADC_11db);         // Measure 0-3.3V Range
     pinMode(POT_PIN, INPUT);
 
@@ -119,7 +125,7 @@ void setup() {
     ledcAttach(FAN_PIN, PWM_FREQ, PWM_RES);   // Attach PWM Channel to Fan Pin
 
     // HELP BUTTON
-    attachInterrupt(digitalPinToInterrupt(HELP_BUTTON), helpButton_ISR(), FALLING);
+    //attachInterrupt(digitalPinToInterrupt(HELP_BUTTON), helpButton_ISR(), FALLING);
 
 }
 
@@ -131,6 +137,12 @@ if (millis() - lastOLEDTime >= 2000)    // Update OLED Display Every 2 Seconds
 
     // TEMPERATURE
     averageTemp = getAverage();       // Get Average of Last 10 Temperature Readings
+    Serial.print("averageTemp: ");
+    Serial.println(averageTemp);
+    Serial.print("tempThresh: ");
+    Serial.println(tempThresh);
+    Serial.print("pwmSpeed: ");
+    Serial.println(pwmSpeed);
 
     // Display Average Temperature & Room State on OLED Display
     display.clearDisplay();                 // Clear Display
@@ -172,12 +184,6 @@ if (averageTemp >= tempThresh && roomOccupied == true)
 
 
 // TESTS
- // Check for BMP Setup
-    //if(!bmp.begin(0x76))
-    //{ 
-    //Serial.println("BMP280 Not Found"); 
-    //while(true); 
-    //}
-    //Serial.println("BMP280 Found");
+
  // Check for temperature readings Loop
     //Serial.println(bmp.readTemperature());
