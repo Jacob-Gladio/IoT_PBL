@@ -103,20 +103,36 @@ void onHelpButtonPressed()
 }
 
     // BIT WISE
-void systemState0()             // Room State
+void systemState0On()           // Room State
 {
-    bitWise |= 0x01;            // Room Occupied
-    sysState = bitWise & 0x0F;  // Mask
+    bitWise |= 0x01;            // Room Occupied 001
+    sysState = bitWise & 0x07;  // Mask
 }
-void systemState1()             // Temperature
+void systemState1On()           // Temperature
 {
-    sysState |= 0x02;           // Temperature too hot
-    sysState = bitWise & 0x0F;  // Mask
+    bitWise |= 0x02;            // Temperature too hot 010
+    sysState = bitWise & 0x07;  // Mask
 }
-void systemState2()             // Help Button
+void systemState2On()           // Help Button
 {
-    sysState |= 0x04;           // Help Button Pressed
-    sysState = bitWise & 0x0F;  // Mask
+    bitWise |= 0x04;            // Help Button Pressed 100
+    sysState = bitWise & 0x07;  // Mask
+}
+
+void systemState0Off()          // Help Button
+{
+    bitWise &= ~0x01;           // Help Button Pressed 100
+    sysState = bitWise & 0x07;  // Mask
+}
+void systemState1Off()          // Help Button
+{
+    bitWise &= ~0x02;           // Help Button Pressed 100
+    sysState = bitWise & 0x07;  // Mask
+}
+void systemState2Off()          // Help Button
+{
+    bitWise &= ~0x04;           // Help Button Pressed 100
+    sysState = bitWise & 0x07;  // Mask
 }
 
 void setup() {
