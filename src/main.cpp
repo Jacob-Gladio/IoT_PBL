@@ -40,6 +40,7 @@ String authorizedUID = "";        // Holds the UID of the current occupant (empt
 bool systemInitialized = false;   // false = Room FREE (Up for grabs) true = Room OCCUPIED (Locked to authorizedUID)
 
 bool roomOccupied = false; // the state of the room if it is occupied or not
+String roomStatus;
 
 // creating the object from the library to act as the reader
 MFRC522 rfid(RFID_SS, RFID_RST); // remember rfid is the object name we're calling back
@@ -259,6 +260,19 @@ void onCardScanned(String uid){
   }
 }
 
+void handleRoot(){
+  JsonDocument data; // creates a JSON document to hold the data
+  data["Room Status"] = roomStatus; // adds the room status to the JSON document
+  data["Authorized UID"] = authorizedUID;
+  data["Fan Status"] = pwmSpeed;
+  data["Status Byte"] = sysState;
+
+  String output;
+  serializeJson(data, output); // serializes the JSON document to a string
+  serializeJson(data, Serial); // makes the "data" readable in the serial monitor
+  server.send(200, "application/json", output); // sends the JSON document to the web server
+}
+
     // TEMPERATURE
 float getAverage() {
     for (int t = 0; t < NUM_READINGS; t++)      // Store Last 10 Temperature Readings
@@ -343,6 +357,13 @@ void setup() {
   Serial.println("tap a card...");
   Serial.println(" Room: FREE");
 
+  WiFi.softAP(ssid,password); // start the WiFi access point
+  Serial.print("Access Point: ");
+  Serial.println(WiFi.softAPIP());
+
+  server.on("/", handleRoot); // when the root is accessed, call the handleRoot function
+  server.begin();
+  Serial.println("Web server Started");
 
     // TEMPERATURE
     Wire.begin();           // Initialize I2C
@@ -397,6 +418,18 @@ void loop() {
       digitalWrite(LED_RED, LOW);
     }
   }
+    // Refresh Webpage
+  server.handleClient();
+
+    // ROOM STATUS
+  if (roomOccupied = true)
+  {
+    roomStatus = "OCCUPIED";
+  }
+  else
+  {
+    roomStatus = "FREE";
+  }
 
     // OLED DISPLAY
   if (millis() - lastOLEDTime >= 2000)    // Update OLED Display Every 2 Seconds
@@ -414,7 +447,7 @@ void loop() {
     Serial.print("pwmSpeed: ");
     Serial.println(pwmSpeed);
 
-    if (averageTemp > 20)
+    if (averageTemp > 30)
     {
       systemState1On();
       Serial.println("ROOM IS TOO HOT!");
