@@ -414,6 +414,16 @@ void loop() {
     Serial.print("pwmSpeed: ");
     Serial.println(pwmSpeed);
 
+    if (averageTemp > 30)
+    {
+      systemState1On();
+      Serial.println("ROOM IS TOO HOT!");
+    }
+    else
+    {
+      systemState1Off();
+    }
+
     // Display Average Temperature & Room State on OLED Display
     display.clearDisplay();                 // Clear Display
     display.setCursor(0, 0);                // Set Cursor Position
