@@ -414,7 +414,7 @@ void loop() {
     Serial.print("pwmSpeed: ");
     Serial.println(pwmSpeed);
 
-    if (averageTemp > 30)
+    if (averageTemp > 20)
     {
       systemState1On();
       Serial.println("ROOM IS TOO HOT!");
