@@ -95,6 +95,9 @@ volatile unsigned long lastChangeHelp = 0;
 byte sysState = 0;
 byte bitWise = 0;
 
+    // DAC
+#define DAC_PIN 26
+
 // FUNCTIONS -----------------------------------------------------------------------------------------------------------------------------
     // BIT WISE
 void systemState0On()           // Room State
@@ -330,6 +333,37 @@ void onHelpButtonPressed()
 
 
 void setup() {
+
+    // TEMPERATURE
+  Wire.begin();           // Initialize I2C
+  if(!bmp.begin(0x76))    // Initialize BMP280 Sensor
+  { 
+  Serial.println("BMP280 Not Found"); 
+  while(true); 
+  }
+  Serial.println("BMP280 Found");
+
+   // OLED DISPLAY
+  display.begin(SSD1306_SWITCHCAPVCC);    // Initialize OLED
+  display.clearDisplay();                 // Clear Display
+  display.setTextSize(1);                 // Set Text Size
+  display.setTextColor(SSD1306_WHITE);    // Set Text Color
+  display.setCursor(0, 0);                // Set Cursor Position
+  display.display();                      // Update Display
+
+  // POTENTIOMETER ADC
+  analogReadResolution(8);               // Set Analog 8 Bit Resolution
+  analogSetAttenuation(ADC_11db);         // Measure 0-3.3V Range
+  pinMode(POT_PIN, INPUT);
+
+  // FAN CONTROL
+  ledcAttach(FAN_PIN, PWM_FREQ, PWM_RES);   // Attach PWM Channel to Fan Pin
+
+  // HELP BUTTON
+  pinMode(HELP_BUTTON, INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(HELP_BUTTON), helpButton_ISR, FALLING);
+
+
   pinMode(LED_RED, OUTPUT); // set the LED pins as output
   pinMode(LED_GREEN, OUTPUT);
   
@@ -364,35 +398,6 @@ void setup() {
   server.on("/", handleRoot); // when the root is accessed, call the handleRoot function
   server.begin();
   Serial.println("Web server Started");
-
-    // TEMPERATURE
-    Wire.begin();           // Initialize I2C
-    if(!bmp.begin(0x76))    // Initialize BMP280 Sensor
-    { 
-    Serial.println("BMP280 Not Found"); 
-    while(true); 
-    }
-    Serial.println("BMP280 Found");
-
-    // OLED DISPLAY
-    display.begin(SSD1306_SWITCHCAPVCC);    // Initialize OLED
-    display.clearDisplay();                 // Clear Display
-    display.setTextSize(1);                 // Set Text Size
-    display.setTextColor(SSD1306_WHITE);    // Set Text Color
-    display.setCursor(0, 0);                // Set Cursor Position
-    display.display();                      // Update Display
-
-    // POTENTIOMETER ADC
-    analogReadResolution(8);               // Set Analog 8 Bit Resolution
-    analogSetAttenuation(ADC_11db);         // Measure 0-3.3V Range
-    pinMode(POT_PIN, INPUT);
-
-    // FAN CONTROL
-    ledcAttach(FAN_PIN, PWM_FREQ, PWM_RES);   // Attach PWM Channel to Fan Pin
-
-    // HELP BUTTON
-    pinMode(HELP_BUTTON, INPUT_PULLUP);
-    attachInterrupt(digitalPinToInterrupt(HELP_BUTTON), helpButton_ISR, FALLING);
 
 }
 
@@ -467,6 +472,10 @@ void loop() {
     display.println(roomOccupied);
     display.display();                      // Update Display
 
+    // DAC
+    Serial.print("pwmSpeed Expected Voltage: ");
+    Serial.println(pwmSpeed / 255.0 * 3.3);
+
     // BIT WISE
     Serial.print("Status Bits: ");
     Serial.println(sysState, BIN);
@@ -477,7 +486,7 @@ void loop() {
     // FAN CONTROL
   pwmSpeed = fanControl();        // Get PWM Speed from Fan Control Function
   ledcWrite(FAN_PIN, pwmSpeed);
-
+  dacWrite(26, pwmSpeed);         // Uses DAC to output pwmSpeed as a voltage
     // HELP BUTTON
   if (helpButtonFlag == true)
   {
