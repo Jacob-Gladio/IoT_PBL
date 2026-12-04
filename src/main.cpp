@@ -19,7 +19,7 @@
 #define RFID_RST 17
 
 // define LED pins
-#define LED_RED 35
+#define LED_RED 27
 #define LED_GREEN 32
 
 //define the pin for the SD card reader
