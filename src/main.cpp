@@ -52,56 +52,9 @@ byte sysState = 0;
 byte bitWise = 0;
 
     // ROOM STATE
-bool roomOccupied = false;      // Initialize Room State
+bool roomOccupied = true;      // Initialize Room State
 
 // Functions
-    // TEMPERATURE
-float getAverage() {
-    for (int t = 0; t < NUM_READINGS; t++)      // Store Last 10 Temperature Readings
-    {
-        temp[t] = bmp.readTemperature();
-        delay(50);
-    }
-    float sum = 0;                               // Get Average Temperautre of Last 10 Temperature Readings
-    for (int t = 0; t < NUM_READINGS; t++) 
-    {
-        sum = sum + temp[t];
-    }
-    return (float)sum / NUM_READINGS;
-}
-
-    // POTENTIOMETER THRESHOLD
-float getTempThresh()
-{
-    int potVal = analogRead(POT_PIN);               // Reads Potentiometer Resistance
-    tempThresh = map(potVal, 0, 4095, 10, 40);      // Fan Will Only Turn On if Temperature >= 20
-    return tempThresh;
-}
-
-    // FAN CONTROL
-float fanControl()
-{
-    tempThresh = getTempThresh();                               // Get Temperature Threshold from Potentiometer
-    averageTemp = getAverage();                                 // Get Average of Last 10 Temperature Readings
-    pwmSpeed = map (averageTemp, tempThresh, 50, 64, 255);  // Map Average Temperature to PWM Speed
-    return pwmSpeed;
-}
-
-    // HELP BUTTON
-void IRAM_ATTR helpButton_ISR()
-{
-    if (millis() - lastChangeHelp > 200)
-    {
-        lastChangeHelp = millis();
-        helpButtonFlag = true;
-    }
-}
-void onHelpButtonPressed()
-{
-    systemState2();
-    Serial.println("Help Button Pressed!");
-}
-
     // BIT WISE
 void systemState0On()           // Room State
 {
@@ -133,6 +86,60 @@ void systemState2Off()          // Help Button
 {
     bitWise &= ~0x04;           // Help Button Pressed 100
     sysState = bitWise & 0x07;  // Mask
+}
+    // TEMPERATURE
+float getAverage() {
+    for (int t = 0; t < NUM_READINGS; t++)      // Store Last 10 Temperature Readings
+    {
+        temp[t] = bmp.readTemperature();
+        delay(50);
+    }
+    float sum = 0;                               // Get Average Temperautre of Last 10 Temperature Readings
+    for (int t = 0; t < NUM_READINGS; t++) 
+    {
+        sum = sum + temp[t];
+    }
+    return (float)sum / NUM_READINGS;
+}
+
+    // POTENTIOMETER THRESHOLD
+float getTempThresh()
+{
+    int potVal = analogRead(POT_PIN);               // Reads Potentiometer Resistance
+    tempThresh = map(potVal, 0, 255, 10, 40);      // Fan Will Only Turn On if Temperature >= 20
+    return tempThresh;
+}
+
+    // FAN CONTROL
+float fanControl()
+{
+    tempThresh = getTempThresh();                               // Get Temperature Threshold from Potentiometer
+    averageTemp = getAverage();                                 // Get Average of Last 10 Temperature Readings
+    if (averageTemp >= tempThresh && roomOccupied == true)
+    {
+        pwmSpeed = (int)((averageTemp - tempThresh) * (255) / (50.0 - tempThresh));
+        pwmSpeed = constrain(pwmSpeed, 0, 255);                // Map Average Temperature to PWM Speed
+    }
+    else
+    {
+        pwmSpeed = 0;
+    }
+    return pwmSpeed;
+}
+
+    // HELP BUTTON
+void IRAM_ATTR helpButton_ISR()
+{
+    if (millis() - lastChangeHelp > 200)
+    {
+        lastChangeHelp = millis();
+        helpButtonFlag = true;
+    }
+}
+void onHelpButtonPressed()
+{
+    systemState2On();
+    Serial.println("Help Button Pressed!");
 }
 
 void setup() {
@@ -182,6 +189,8 @@ if (millis() - lastOLEDTime >= 2000)    // Update OLED Display Every 2 Seconds
     Serial.println(averageTemp);
     Serial.print("tempThresh: ");
     Serial.println(tempThresh);
+    Serial.print("potVal: ");
+    Serial.println(analogRead(POT_PIN));
     Serial.print("pwmSpeed: ");
     Serial.println(pwmSpeed);
 
@@ -197,11 +206,9 @@ if (millis() - lastOLEDTime >= 2000)    // Update OLED Display Every 2 Seconds
 }
 
 // FAN CONTROL
-pwmSpeed = fanControl();   // Get PWM Speed from Fan Control Function
-if (averageTemp >= tempThresh && roomOccupied == true)
-{
-    ledcWrite(FAN_PIN, pwmSpeed);
-}
+pwmSpeed = fanControl();        // Get PWM Speed from Fan Control Function
+ledcWrite(FAN_PIN, pwmSpeed);
+
 
 // HELP BUTTON
 if (helpButtonFlag == true)
