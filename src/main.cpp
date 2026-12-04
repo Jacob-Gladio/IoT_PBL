@@ -203,12 +203,17 @@ if (millis() - lastOLEDTime >= 2000)    // Update OLED Display Every 2 Seconds
     display.print("Room Occupied: ");
     display.println(roomOccupied);
     display.display();                      // Update Display
+
+    // BIT WISE
+    Serial.print("Status Bits: ");
+    Serial.println(sysState, BIN);
+
+    systemState2Off();          // Bit for Help Button
 }
 
 // FAN CONTROL
 pwmSpeed = fanControl();        // Get PWM Speed from Fan Control Function
 ledcWrite(FAN_PIN, pwmSpeed);
-
 
 // HELP BUTTON
 if (helpButtonFlag == true)
@@ -216,6 +221,5 @@ if (helpButtonFlag == true)
   helpButtonFlag = false;
   onHelpButtonPressed();
 }
-
 
 }
