@@ -483,7 +483,7 @@ void loop() {
     // FAN CONTROL
   pwmSpeed = fanControl();        // Get PWM Speed from Fan Control Function
   ledcWrite(FAN_PIN, pwmSpeed);
-  dacWrite(26, pwmSpeed);         // Uses DAC to output pwmSpeed as a voltage
+  dacWrite(DAC_PIN, pwmSpeed);         // Uses DAC to output pwmSpeed as a voltage
     // HELP BUTTON
   if (helpButtonFlag == true)
   {
