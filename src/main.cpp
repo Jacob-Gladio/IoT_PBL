@@ -262,19 +262,6 @@ void onCardScanned(String uid){
 
 void handleRoot(){
   JsonDocument data; // creates a JSON document to hold the data
-  data["Room Status"] = "tbd"; // adds the room status to the JSON document
-  data["Authorized UID"] = "tbd";
-  data["Fan Status"] = "tbd";
-  data["Status Byte"] = "tbd";
-
-  String output;
-  serializeJson(data, output); // serializes the JSON document to a string
-  serializeJson(data, Serial); // makes the "data" readable in the serial monitor
-  server.send(200, "application/json", output); // sends the JSON document to the web server
-}
-
-void handleRoot(){
-  JsonDocument data; // creates a JSON document to hold the data
   data["Room Status"] = roomStatus; // adds the room status to the JSON document
   data["Authorized UID"] = authorizedUID;
   data["Fan Status"] = pwmSpeed;
@@ -366,13 +353,6 @@ void setup() {
     dataFile.close(); // close the file to save the changes
   }
   
-  WiFi.softAP(ssid,password); // start the WiFi access point
-  Serial.print("Access Point: ");
-  Serial.println(WiFi.softAPIP());
-  
-  server.on("/", handleRoot); // when the root is accessed, call the handleRoot function
-  server.begin();
-  Serial.println("Web server Started");
 
   Serial.println("tap a card...");
   Serial.println(" Room: FREE");
@@ -442,7 +422,7 @@ void loop() {
   server.handleClient();
 
     // ROOM STATUS
-  if (roomOccupied = true)
+  if (roomOccupied == true)
   {
     roomStatus = "OCCUPIED";
   }
@@ -504,5 +484,4 @@ void loop() {
     helpButtonFlag = false;
     onHelpButtonPressed();
   }
-  server.handleClient();
 }
