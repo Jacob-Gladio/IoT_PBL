@@ -17,8 +17,8 @@
 #define RFID_RST 17
 
 // define LED pins
-#define LED_RED 26
-#define LED_GREEN 25
+#define LED_RED 15
+#define LED_GREEN 32
 
 //define the pin for the SD card reader
 #define SDchipSelect 2
@@ -131,6 +131,7 @@ void onAccessGranted(){
 void onAccessDenied(){
   Serial.println("Access denied");
   startIndicatorTimer(1000); // start the timer for 1 second
+  digitalWrite(LED_RED, LOW); // turn on the red LED
 }
 
 void onTimerExpired(){
