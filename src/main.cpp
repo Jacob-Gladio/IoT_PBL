@@ -19,7 +19,7 @@
 #define RFID_RST 17
 
 // define LED pins
-#define LED_RED 15
+#define LED_RED 35
 #define LED_GREEN 32
 
 //define the pin for the SD card reader
@@ -63,16 +63,13 @@ float averageTemp = 0;          // Initialize Average Temperature
 unsigned long lastOLEDTime = 0; // Time of Last OLED Update
 #define SCREEN_WIDTH 128
 #define SCREEN_HEIGHT 64
-#define MOSI 23                 // Global MOSI
-#define CLK 18                  // Global Clock
 #define DC 16
 #define OLED_CS 15              // Chip Select of OLED
 #define RST 4
 Adafruit_SSD1306 display(       // OLED Object
 	SCREEN_WIDTH,
 	SCREEN_HEIGHT,
-	MOSI,
-	CLK,
+	&SPI,
 	DC,
 	RST,
 	OLED_CS
@@ -303,7 +300,6 @@ float getTempThresh()
 float fanControl()
 {
     tempThresh = getTempThresh();                               // Get Temperature Threshold from Potentiometer
-    averageTemp = getAverage();                                 // Get Average of Last 10 Temperature Readings
     if (averageTemp >= tempThresh && roomOccupied == true)
     {
         pwmSpeed = (int)((averageTemp - tempThresh) * (255) / (50.0 - tempThresh));
@@ -333,6 +329,9 @@ void onHelpButtonPressed()
 
 
 void setup() {
+
+  Serial.begin(115200); // start the serial communication
+  SPI.begin();            // start the SPI bus
 
     // TEMPERATURE
   Wire.begin();           // Initialize I2C
@@ -370,8 +369,6 @@ void setup() {
   digitalWrite(LED_RED, LOW); // turn off the LEDs starting state
   digitalWrite(LED_GREEN, LOW);
 
-  Serial.begin(115200); // start the serial communication
-  SPI.begin(); // start the SPI bus
   rfid.PCD_Init(); // initialize the RFID reader
 
   Serial.println("Initializing SD card...");
