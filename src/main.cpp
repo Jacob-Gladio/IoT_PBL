@@ -175,6 +175,7 @@ void onAccessGranted(){
     dataFile.print(","); //tells the code to go to the next column
     dataFile.println("Check-in");
     dataFile.close(); // saves
+    systemState0On();
   } else if(roomOccupied == true && helpButtonFlag == true){ // if the room is occupied and the button is pressed, it will check out the user
     digitalWrite(LED_GREEN, HIGH);
     Serial.println("Room: OCCUPIED, HELP NEEDED");
@@ -183,6 +184,7 @@ void onAccessGranted(){
     dataFile.print(",");
     dataFile.println("Help request");
     dataFile.close(); // saves 
+    systemState0On();
   }else{
     digitalWrite(LED_GREEN, LOW);
     Serial.println("Room: FREE");
@@ -191,6 +193,7 @@ void onAccessGranted(){
     dataFile.print(",");
     dataFile.println("Check-out");
     dataFile.close(); // saves
+    systemState0Off();
 
     //"UP FOR GRABS" ADDED HERE
     systemInitialized = false; // Unlock the room
