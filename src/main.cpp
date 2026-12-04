@@ -422,7 +422,7 @@ void loop() {
   server.handleClient();
 
     // ROOM STATUS
-  if (roomOccupied = true)
+  if (roomOccupied == true)
   {
     roomStatus = "OCCUPIED";
   }
