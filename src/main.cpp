@@ -54,6 +54,9 @@ byte bitWise = 0;
     // ROOM STATE
 bool roomOccupied = true;      // Initialize Room State
 
+    // DAC
+#define DAC_PIN 26
+
 // Functions
     // BIT WISE
 void systemState0On()           // Room State
@@ -214,6 +217,7 @@ if (millis() - lastOLEDTime >= 2000)    // Update OLED Display Every 2 Seconds
 // FAN CONTROL
 pwmSpeed = fanControl();        // Get PWM Speed from Fan Control Function
 ledcWrite(FAN_PIN, pwmSpeed);
+dacWrite(26, pwmSpeed);         // Uses DAC to output pwmSpeed as a voltage
 
 // HELP BUTTON
 if (helpButtonFlag == true)
