@@ -24,7 +24,7 @@
 
 //define the pin for the SD card reader
 #define SDchipSelect 2
-File dataFile; // create a file object to hold the data Source: 6
+File dataFile; // create a file object to hold the data [1]
 
 // The time variable is used to store the time when the last RFID card was read
 unsigned long indicatorStart = 0; // the time the program started
@@ -42,26 +42,24 @@ bool systemInitialized = false;   // false = Room FREE (Up for grabs) true = Roo
 bool roomOccupied = false; // the state of the room if it is occupied or not
 String roomStatus;
 
-// creating the object from the library to act as the reader Source: 5
+// creating the object from the library to act as the reader [2]
 MFRC522 rfid(RFID_SS, RFID_RST); // remember rfid is the object name we're calling back
 
 
-// WiFi AP Source : 7
+// WiFi AP [3]
 const char* ssid = "Eyanat_Jacob_PBL";
 const char* password = "6767sigma";
 
 // WebPage
 WebServer server(80); // creates the webserver that can be accessed through the IP
 
-    // TEMPERATURE
-    // Source: [1]
+    // TEMPERATURE [4]
 Adafruit_BMP280 bmp;            // Temperature Pins
 const int NUM_READINGS = 10;
 float temp[NUM_READINGS];       // Initialize Temperature Array
 float averageTemp = 0;          // Initialize Average Temperature
 
-    // OLED DISPLAY
-    // Source: [2]
+    // OLED DISPLAY [4]
 unsigned long lastOLEDTime = 0; // Time of Last OLED Update
 #define SCREEN_WIDTH 128
 #define SCREEN_HEIGHT 64
@@ -71,34 +69,34 @@ unsigned long lastOLEDTime = 0; // Time of Last OLED Update
 Adafruit_SSD1306 display(       // OLED Object
 	SCREEN_WIDTH,
 	SCREEN_HEIGHT,
-	&SPI, // Source: [3]
+	&SPI, // [5]
 	DC,
 	RST,
 	OLED_CS
 );
 
-    // FAN CONTROL
+    // FAN CONTROL [6]
 #define POT_PIN 34              // Potentiometer Pin
 #define FAN_PIN 14              // Fan Pin
 int tempThresh = 0;             // Initialize Temperature Threshold
 int pwmSpeed = 0;               // Initialize PWM Speed
-const int PWM_FREQ = 5000;      // PWM Frequency (Hz) // Source: [4]
+const int PWM_FREQ = 5000;      // PWM Frequency (Hz)
 const int PWM_RES = 8;          // PWM Resolution (8 bits: 0-255)
 
-    // HELP BUTTON
+    // HELP BUTTON [7]
 #define HELP_BUTTON 25
 volatile bool helpButtonFlag = false;
 volatile unsigned long lastChangeHelp = 0;
 
-    // BIT WISE
+    // BIT WISE [8]
 byte sysState = 0;
 byte bitWise = 0;
 
-    // DAC
+    // DAC [6]
 #define DAC_PIN 26
 
 // FUNCTIONS -----------------------------------------------------------------------------------------------------------------------------
-    // BIT WISE // Source: 8
+    // BIT WISE [8]
 void systemState0On()           // Room State
 {
     bitWise |= 0x01;            // Room Occupied 001
@@ -131,7 +129,7 @@ void systemState2Off()          // Help Button
     sysState = bitWise & 0x07;  // Mask
 }
 
-String getUID() { // Source : 5
+String getUID() { // [2]
   String uid = ""; // create a string to store the UID
   for (byte i = 0; i < rfid.uid.size; i++) { // loop through the UID bytes (normally 4 according to Lab 9)
     if(rfid.uid.uidByte[i] < 0x10) {
@@ -146,13 +144,13 @@ String getUID() { // Source : 5
   return uid; // return the UID string
 }
 
-// CHANGED: Check against single dynamic variable instead of array
+// CHANGED: Check against single dynamic variable instead of array [2]
 bool isAuthorized(String uid) { // receives the card text, and returns with true or false if it respects the parameters
   if (!systemInitialized) return false; // Room is free, nobody authorized yet
   return (uid == authorizedUID); // Only the current holder is authorized
 }
 
-void startIndicatorTimer(unsigned long duration) {
+void startIndicatorTimer(unsigned long duration) { // [2]
   indicatorStart = millis(); // store the current time/ calling back the global variable with the proper functions
   indicatorTime = duration; // store the duration
   indicatorOn = true; // set the indicator to on
@@ -162,8 +160,8 @@ void redOFF() {
   digitalWrite(LED_RED, LOW);
 }
 
-// CHANGED: Added "Release Logic" in the Checkout(final else)
-void onAccessGranted(){ // Source: 5 and 9
+// CHANGED: Added "Release Logic" in the Checkout(final else) [1,2]
+void onAccessGranted(){
   Serial.println("Access granted");
   indicatorOn = false;
   redOFF();
@@ -205,19 +203,19 @@ void onAccessGranted(){ // Source: 5 and 9
   }
 }
 
-void onAccessDenied(){
+void onAccessDenied(){  // [2]
   Serial.println("Access denied");
   startIndicatorTimer(1000); // start the timer for 1 second
   digitalWrite(LED_RED, LOW); // turn on the red LED
 }
 
-void onTimerExpired(){
+void onTimerExpired(){  // [2]
   redOFF();
   indicatorOn = false;
   Serial.println( "READY");
 }
 
-// CHANGED
+// CHANGED  // [1,2]
 void onCardScanned(String uid){
   if(uid == lastUID && millis() - lastScanTime < 2000) { // if the same card is scanned within 2 seconds, ignore it
     Serial.println("Card already scanned, please wait...");
@@ -249,7 +247,7 @@ void onCardScanned(String uid){
     return; // Exit immediately, do not run toggle logic below
   }
 
-  // SCENARIO 2: ROOM IS OCCUPIED -> Only authorized card toggles
+  // SCENARIO 2: ROOM IS OCCUPIED -> Only authorized card toggles [2]
   if(isAuthorized(uid) == true){
     onAccessGranted();
   }
@@ -258,7 +256,7 @@ void onCardScanned(String uid){
   }
 }
 
-void handleRoot(){ // Source: 9
+void handleRoot(){ // [9]
   JsonDocument data; // creates a JSON document to hold the data
   data["Room Status"] = roomStatus; // adds the room status to the JSON document
   data["Authorized UID"] = authorizedUID;
@@ -271,7 +269,7 @@ void handleRoot(){ // Source: 9
   server.send(200, "application/json", output); // sends the JSON document to the web server
 }
 
-    // TEMPERATURE  Source: 9
+    // TEMPERATURE [9]
 float getAverage() {
     for (int t = 0; t < NUM_READINGS; t++)      // Store Last 10 Temperature Readings
     {
@@ -286,7 +284,7 @@ float getAverage() {
     return (float)sum / NUM_READINGS;
 }
 
-  // POTENTIOMETER THRESHOLD  Source: 10
+  // POTENTIOMETER THRESHOLD [6]
 float getTempThresh()
 {
     int potVal = analogRead(POT_PIN);               // Reads Potentiometer Resistance
@@ -294,7 +292,7 @@ float getTempThresh()
     return tempThresh;
 }
 
-  // FAN CONTROL  Source: 11
+  // FAN CONTROL [10]
 float fanControl()
 {
     tempThresh = getTempThresh();                               // Get Temperature Threshold from Potentiometer
@@ -310,7 +308,7 @@ float fanControl()
     return pwmSpeed;
 }
 
-    // HELP BUTTON  Source: 12
+    // HELP BUTTON [7]
 void IRAM_ATTR helpButton_ISR()
 {
     if (millis() - lastChangeHelp > 200)
@@ -319,7 +317,7 @@ void IRAM_ATTR helpButton_ISR()
         helpButtonFlag = true;
     }
 }
-void onHelpButtonPressed()
+void onHelpButtonPressed()  // [7]
 {
     systemState2On();
     Serial.println("Help Button Pressed!");
@@ -333,14 +331,14 @@ void setup() {
 
     // TEMPERATURE
   Wire.begin();           // Initialize I2C
-  if(!bmp.begin(0x76))    // Initialize BMP280 Sensor // Source: 1
+  if(!bmp.begin(0x76))    // Initialize BMP280 Sensor [4]
   { 
   Serial.println("BMP280 Not Found"); 
   while(true); 
   }
   Serial.println("BMP280 Found");
 
-   // OLED DISPLAY    Source: 2
+   // OLED DISPLAY [4]
   display.begin(SSD1306_SWITCHCAPVCC);    // Initialize OLED
   display.clearDisplay();                 // Clear Display
   display.setTextSize(1);                 // Set Text Size
@@ -348,15 +346,15 @@ void setup() {
   display.setCursor(0, 0);                // Set Cursor Position
   display.display();                      // Update Display
 
-  // POTENTIOMETER ADC  Source: 10
+  // POTENTIOMETER ADC [6]
   analogReadResolution(8);               // Set Analog 8 Bit Resolution
   analogSetAttenuation(ADC_11db);         // Measure 0-3.3V Range
   pinMode(POT_PIN, INPUT);
 
-  // FAN CONTROL  Source: 13
+  // FAN CONTROL [11]
   ledcAttach(FAN_PIN, PWM_FREQ, PWM_RES);   // Attach PWM Channel to Fan Pin
 
-  // HELP BUTTON  Source: 12
+  // HELP BUTTON [7]
   pinMode(HELP_BUTTON, INPUT_PULLUP);
   attachInterrupt(digitalPinToInterrupt(HELP_BUTTON), helpButton_ISR, FALLING);
 
@@ -367,17 +365,17 @@ void setup() {
   digitalWrite(LED_RED, LOW); // turn off the LEDs starting state
   digitalWrite(LED_GREEN, LOW);
 
-  rfid.PCD_Init(); // initialize the RFID reader Source : 5
+  rfid.PCD_Init(); // initialize the RFID reader [2]
 
   Serial.println("Initializing SD card...");
-  if (SD.begin(SDchipSelect)){ // Source : 6
+  if (SD.begin(SDchipSelect)){ // [1]
     Serial.println("SD card Found");
   } else {
     Serial.println("SD card not found");
   }
 
-  dataFile = SD.open("/checkins.csv", FILE_WRITE); // This creates the file in esp32's format
-  if (dataFile) {
+  dataFile = SD.open("/checkins.csv", FILE_WRITE); // This creates the file in esp32's format [1]
+  if (dataFile) { // [1]
     dataFile.println("Time,Event"); // write the header to the file
     dataFile.close(); // close the file to save the changes
   }
@@ -386,18 +384,18 @@ void setup() {
   Serial.println("tap a card...");
   Serial.println(" Room: FREE");
 
-  WiFi.softAP(ssid,password); // start the WiFi access point Source : 7
+  WiFi.softAP(ssid,password); // start the WiFi access point [3]
   Serial.print("Access Point: ");
   Serial.println(WiFi.softAPIP());
 
-  server.on("/", handleRoot); // when the root is accessed, call the handleRoot function
+  server.on("/", handleRoot); // when the root is accessed, call the handleRoot function [3]
   server.begin();
   Serial.println("Web server Started");
 
 }
 
 void loop() {
-  if (rfid.PICC_IsNewCardPresent() && rfid.PICC_ReadCardSerial()) { // Source : 5
+  if (rfid.PICC_IsNewCardPresent() && rfid.PICC_ReadCardSerial()) { // [2]
     String uid = getUID();
     onCardScanned(uid);
     rfid.PICC_HaltA();
@@ -405,7 +403,7 @@ void loop() {
   }
 
    // Timer
-  if (indicatorOn == true){
+  if (indicatorOn == true){ // [2]
     unsigned long elapsed = millis() - indicatorStart; 
 
     if (elapsed >= indicatorTime){
@@ -418,7 +416,7 @@ void loop() {
       digitalWrite(LED_RED, LOW);
     }
   }
-    // Refresh Webpage Source: 8
+    // Refresh Webpage [3]
   server.handleClient();
 
     // ROOM STATUS
@@ -431,7 +429,7 @@ void loop() {
     roomStatus = "FREE";
   }
 
-    // OLED DISPLAY Source: 12, 2, 1
+    // OLED DISPLAY [4,9]
   if (millis() - lastOLEDTime >= 2000)    // Update OLED Display Every 2 Seconds
   {
     lastOLEDTime = millis();
@@ -464,25 +462,25 @@ void loop() {
     display.print(averageTemp);             // Display Average Temperature
     display.println(" C");                  // Display Text
     display.print("Room Occupied: ");
-    display.println(roomOccupied);
+    display.println(roomStatus);
     display.display();                      // Update Display
 
-    // DAC  Source: 10
+    // DAC [6]
     Serial.print("pwmSpeed Expected Voltage: ");
     Serial.println(pwmSpeed / 255.0 * 3.3);
 
-    // BIT WISE Source: 8
+    // BIT WISE [8]
     Serial.print("Status Bits: ");
     Serial.println(sysState, BIN);
 
     systemState2Off();          // Bit for Help Button
   }
 
-    // FAN CONTROL  Source: 10, 13
+    // FAN CONTROL [6,11]
   pwmSpeed = fanControl();        // Get PWM Speed from Fan Control Function
   ledcWrite(FAN_PIN, pwmSpeed);
   dacWrite(DAC_PIN, pwmSpeed);         // Uses DAC to output pwmSpeed as a voltage
-    // HELP BUTTON
+    // HELP BUTTON [7]
   if (helpButtonFlag == true)
   {
     helpButtonFlag = false;
@@ -491,4 +489,14 @@ void loop() {
 }
 
 // SOURCES
-  //  
+  // [1]  D. Saju, "Lab 5", 243-3E5-DW Internet of Things I, Dawson College, Fall 2026
+  // [2]  D. Saju, "Lab 9", 243-3E5-DW Internet of Things I, Dawson College, Fall 2026
+  // [3]  D. Saju, "Lab 7", 243-3E5-DW Internet of Things I, Dawson College, Fall 2026
+  // [4]  D. Saju, "Lab 6", 243-3E5-DW Internet of Things I, Dawson College, Fall 2026
+  // [5]  
+  // [6]  D. Saju, "Lab 12", 243-3E5-DW Internet of Things I, Dawson College, Fall 2026
+  // [7]  D. Saju, "Lab 10", 243-3E5-DW Internet of Things I, Dawson College, Fall 2026
+  // [8]  D. Saju, "Lab 2", 243-3E5-DW Internet of Things I, Dawson College, Fall 2026
+  // [9]  D. Saju, "Lab 11", 243-3E5-DW Internet of Things I, Dawson College, Fall 2026
+  // [10] 
+  // [11] Arduino Forum, “'ledcSetup' was not declared in this scope”, Online. Available: https://forum.arduino.cc/t/ledcsetup-was-not-declared-in-this-scope/1347125. Accessed: Wednesday, December 2nd, 2026.
