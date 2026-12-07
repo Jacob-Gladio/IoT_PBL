@@ -168,32 +168,27 @@ void onAccessGranted(){
 
   roomOccupied = !roomOccupied; // toggle the state of the room
 
-  if(roomOccupied == true && helpButtonFlag == false){ // if the room is occupied and the button is not pressed, it will check in the user
+  if(roomOccupied == true){ // if the room is occupied, it will check in the user
     digitalWrite(LED_GREEN, HIGH);
     Serial.println("Room: OCCUPIED");
     dataFile = SD.open("/checkins.csv", FILE_APPEND); // makes that the data is added one after the other line by line
-    dataFile.print(millis() / 1000); // tells the time in seconds since the program started
-    dataFile.print(","); //tells the code to go to the next column
-    dataFile.println("Check-in");
-    dataFile.close(); // saves
+    if (dataFile) {
+      dataFile.print(millis() / 1000); // tells the time in seconds since the program started
+      dataFile.print(","); //tells the code to go to the next column
+      dataFile.println("Check-in");
+      dataFile.close(); // saves
+    }
     systemState0On();
-  } else if(roomOccupied == true && helpButtonFlag == true){ // if the room is occupied and the button is pressed, it will check out the user
-    digitalWrite(LED_GREEN, HIGH);
-    Serial.println("Room: OCCUPIED, HELP NEEDED");
-    dataFile = SD.open("/checkins.csv", FILE_APPEND);
-    dataFile.print(millis() / 1000);
-    dataFile.print(",");
-    dataFile.println("Help request");
-    dataFile.close(); // saves 
-    systemState0On();
-  }else{
+  } else {
     digitalWrite(LED_GREEN, LOW);
     Serial.println("Room: FREE");
     dataFile = SD.open("/checkins.csv", FILE_APPEND);
-    dataFile.print(millis() / 1000);
-    dataFile.print(",");
-    dataFile.println("Check-out");
-    dataFile.close(); // saves
+    if (dataFile) {
+      dataFile.print(millis() / 1000);
+      dataFile.print(",");
+      dataFile.println("Check-out");
+      dataFile.close(); // saves
+    }
     systemState0Off();
 
     //"UP FOR GRABS" ADDED HERE
@@ -206,7 +201,7 @@ void onAccessGranted(){
 void onAccessDenied(){  // [2]
   Serial.println("Access denied");
   startIndicatorTimer(1000); // start the timer for 1 second
-  digitalWrite(LED_RED, LOW); // turn on the red LED
+  digitalWrite(LED_RED, HIGH); // turn on the red LED
 }
 
 void onTimerExpired(){  // [2]
@@ -240,10 +235,13 @@ void onCardScanned(String uid){
     Serial.println("Room: OCCUPIED");
     
     dataFile = SD.open("/checkins.csv", FILE_APPEND);
-    dataFile.print(millis() / 1000);
-    dataFile.print(",");
-    dataFile.println("Check-in");
-    dataFile.close();
+    if (dataFile) {
+      dataFile.print(millis() / 1000);
+      dataFile.print(",");
+      dataFile.println("Check-in");
+      dataFile.close();
+    }
+    systemState0On();
     return; // Exit immediately, do not run toggle logic below
   }
 
@@ -256,9 +254,11 @@ void onCardScanned(String uid){
   }
 }
 
+
 void handleRoot(){ // [9]
   JsonDocument data; // creates a JSON document to hold the data
   data["Room Status"] = roomStatus; // adds the room status to the JSON document
+  data["Average Temperature"] = averageTemp;
   data["Authorized UID"] = authorizedUID;
   data["Fan Status"] = pwmSpeed;
   data["Status Byte"] = sysState;
@@ -321,12 +321,26 @@ void onHelpButtonPressed()  // [7]
 {
     systemState2On();
     Serial.println("Help Button Pressed!");
+    dataFile = SD.open("/checkins.csv", FILE_APPEND);
+    if (dataFile) {
+      dataFile.print(millis() / 1000);
+      dataFile.print(",");
+      dataFile.println("Help request");
+      dataFile.close(); // saves
+    }
 }
 
 
 void setup() {
 
   Serial.begin(115200); // start the serial communication
+  pinMode(RFID_SS, OUTPUT);
+  digitalWrite(RFID_SS, HIGH);
+  pinMode(SDchipSelect, OUTPUT);
+  digitalWrite(SDchipSelect, HIGH);
+  pinMode(OLED_CS, OUTPUT);
+  digitalWrite(OLED_CS, HIGH);
+
   SPI.begin();            // start the SPI bus
 
     // TEMPERATURE
@@ -370,16 +384,16 @@ void setup() {
   Serial.println("Initializing SD card...");
   if (SD.begin(SDchipSelect)){ // [1]
     Serial.println("SD card Found");
+    if (!SD.exists("/checkins.csv")) {
+      dataFile = SD.open("/checkins.csv", FILE_WRITE); // This creates the file in esp32's format [1]
+      if (dataFile) { // [1]
+        dataFile.println("Time,Event"); // write the header to the file
+        dataFile.close(); // close the file to save the changes
+      }
+    }
   } else {
     Serial.println("SD card not found");
   }
-
-  dataFile = SD.open("/checkins.csv", FILE_WRITE); // This creates the file in esp32's format [1]
-  if (dataFile) { // [1]
-    dataFile.println("Time,Event"); // write the header to the file
-    dataFile.close(); // close the file to save the changes
-  }
-  
 
   Serial.println("tap a card...");
   Serial.println(" Room: FREE");
@@ -388,10 +402,9 @@ void setup() {
   Serial.print("Access Point: ");
   Serial.println(WiFi.softAPIP());
 
-  server.on("/", handleRoot); // when the root is accessed, call the handleRoot function [3]
+  server.on("/data", handleRoot); // when /data is accessed, call the handleRoot function [3]
   server.begin();
   Serial.println("Web server Started");
-
 }
 
 void loop() {
@@ -469,7 +482,7 @@ void loop() {
     Serial.print("pwmSpeed Expected Voltage: ");
     Serial.println(pwmSpeed / 255.0 * 3.3);
 
-    // BIT WISE [8]
+    // BIT WISE
     Serial.print("Status Bits: ");
     Serial.println(sysState, BIN);
 
@@ -480,23 +493,10 @@ void loop() {
   pwmSpeed = fanControl();        // Get PWM Speed from Fan Control Function
   ledcWrite(FAN_PIN, pwmSpeed);
   dacWrite(DAC_PIN, pwmSpeed);         // Uses DAC to output pwmSpeed as a voltage
-    // HELP BUTTON [7]
+    // HELP BUTTON
   if (helpButtonFlag == true)
   {
     helpButtonFlag = false;
     onHelpButtonPressed();
   }
 }
-
-// SOURCES
-  // [1]  D. Saju, "Lab 5", 243-3E5-DW Internet of Things I, Dawson College, Fall 2026
-  // [2]  D. Saju, "Lab 9", 243-3E5-DW Internet of Things I, Dawson College, Fall 2026
-  // [3]  D. Saju, "Lab 7", 243-3E5-DW Internet of Things I, Dawson College, Fall 2026
-  // [4]  D. Saju, "Lab 6", 243-3E5-DW Internet of Things I, Dawson College, Fall 2026
-  // [5]  
-  // [6]  D. Saju, "Lab 12", 243-3E5-DW Internet of Things I, Dawson College, Fall 2026
-  // [7]  D. Saju, "Lab 10", 243-3E5-DW Internet of Things I, Dawson College, Fall 2026
-  // [8]  D. Saju, "Lab 2", 243-3E5-DW Internet of Things I, Dawson College, Fall 2026
-  // [9]  D. Saju, "Lab 11", 243-3E5-DW Internet of Things I, Dawson College, Fall 2026
-  // [10] 
-  // [11] Arduino Forum, “'ledcSetup' was not declared in this scope”, Online. Available: https://forum.arduino.cc/t/ledcsetup-was-not-declared-in-this-scope/1347125. Accessed: Wednesday, December 2nd, 2026.
