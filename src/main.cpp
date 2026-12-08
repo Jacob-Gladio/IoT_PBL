@@ -402,7 +402,7 @@ void setup() {
   Serial.print("Access Point: ");
   Serial.println(WiFi.softAPIP());
 
-  server.on("/data", handleRoot); // when /data is accessed, call the handleRoot function [3]
+  server.on("/", handleRoot); // when / is accessed, call the handleRoot function [3]
   server.begin();
   Serial.println("Web server Started");
 }
