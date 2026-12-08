@@ -292,13 +292,13 @@ float getTempThresh()
     return tempThresh;
 }
 
-  // FAN CONTROL [10]
+  // FAN CONTROL [6]
 float fanControl()
 {
     tempThresh = getTempThresh();                               // Get Temperature Threshold from Potentiometer
     if (averageTemp >= tempThresh && roomOccupied == true)
     {
-        pwmSpeed = map(averageTemp, tempThresh, 40, 0, 255);
+        pwmSpeed = map(averageTemp, 0, 40, 0, 255);
     }
     else
     {
@@ -364,7 +364,7 @@ void setup() {
   analogSetAttenuation(ADC_11db);         // Measure 0-3.3V Range
   pinMode(POT_PIN, INPUT);
 
-  // FAN CONTROL [11]
+  // FAN CONTROL [10]
   ledcAttach(FAN_PIN, PWM_FREQ, PWM_RES);   // Attach PWM Channel to Fan Pin
 
   // HELP BUTTON [7]
@@ -481,14 +481,14 @@ void loop() {
     Serial.print("pwmSpeed Expected Voltage: ");
     Serial.println(pwmSpeed / 255.0 * 3.3);
 
-    // BIT WISE
+    // BIT WISE [8]
     Serial.print("Status Bits: ");
     Serial.println(sysState, BIN);
 
     systemState2Off();          // Bit for Help Button
   }
 
-    // FAN CONTROL [6,11]
+    // FAN CONTROL [6,10]
   pwmSpeed = fanControl();        // Get PWM Speed from Fan Control Function
   ledcWrite(FAN_PIN, pwmSpeed);
   dacWrite(DAC_PIN, pwmSpeed);         // Uses DAC to output pwmSpeed as a voltage
@@ -505,10 +505,9 @@ void loop() {
   // [2]  D. Saju, "Lab 9", 243-3E5-DW Internet of Things I, Dawson College, Fall 2026
   // [3]  D. Saju, "Lab 7", 243-3E5-DW Internet of Things I, Dawson College, Fall 2026
   // [4]  D. Saju, "Lab 6", 243-3E5-DW Internet of Things I, Dawson College, Fall 2026
-  // [5]  
+  // [5]  AI
   // [6]  D. Saju, "Lab 12", 243-3E5-DW Internet of Things I, Dawson College, Fall 2026
   // [7]  D. Saju, "Lab 10", 243-3E5-DW Internet of Things I, Dawson College, Fall 2026
   // [8]  D. Saju, "Lab 2", 243-3E5-DW Internet of Things I, Dawson College, Fall 2026
   // [9]  D. Saju, "Lab 11", 243-3E5-DW Internet of Things I, Dawson College, Fall 2026
-  // [10] 
-  // [11] Arduino Forum, “'ledcSetup' was not declared in this scope”, Online. Available: https://forum.arduino.cc/t/ledcsetup-was-not-declared-in-this-scope/1347125. Accessed: Wednesday, December 2nd, 2026.
+  // [10] Arduino Forum, “'ledcSetup' was not declared in this scope”, Online. Available: https://forum.arduino.cc/t/ledcsetup-was-not-declared-in-this-scope/1347125. Accessed: Wednesday, December 2nd, 2026.
