@@ -493,10 +493,23 @@ void loop() {
   pwmSpeed = fanControl();        // Get PWM Speed from Fan Control Function
   ledcWrite(FAN_PIN, pwmSpeed);
   dacWrite(DAC_PIN, pwmSpeed);         // Uses DAC to output pwmSpeed as a voltage
-    // HELP BUTTON
+    // HELP BUTTON [7]
   if (helpButtonFlag == true)
   {
     helpButtonFlag = false;
     onHelpButtonPressed();
   }
 }
+
+// SOURCES
+  // [1]  D. Saju, "Lab 5", 243-3E5-DW Internet of Things I, Dawson College, Fall 2026
+  // [2]  D. Saju, "Lab 9", 243-3E5-DW Internet of Things I, Dawson College, Fall 2026
+  // [3]  D. Saju, "Lab 7", 243-3E5-DW Internet of Things I, Dawson College, Fall 2026
+  // [4]  D. Saju, "Lab 6", 243-3E5-DW Internet of Things I, Dawson College, Fall 2026
+  // [5]  
+  // [6]  D. Saju, "Lab 12", 243-3E5-DW Internet of Things I, Dawson College, Fall 2026
+  // [7]  D. Saju, "Lab 10", 243-3E5-DW Internet of Things I, Dawson College, Fall 2026
+  // [8]  D. Saju, "Lab 2", 243-3E5-DW Internet of Things I, Dawson College, Fall 2026
+  // [9]  D. Saju, "Lab 11", 243-3E5-DW Internet of Things I, Dawson College, Fall 2026
+  // [10] 
+  // [11] Arduino Forum, “'ledcSetup' was not declared in this scope”, Online. Available: https://forum.arduino.cc/t/ledcsetup-was-not-declared-in-this-scope/1347125. Accessed: Wednesday, December 2nd, 2026.
