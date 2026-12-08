@@ -298,8 +298,7 @@ float fanControl()
     tempThresh = getTempThresh();                               // Get Temperature Threshold from Potentiometer
     if (averageTemp >= tempThresh && roomOccupied == true)
     {
-        pwmSpeed = (int)((averageTemp - tempThresh) * (255) / (50.0 - tempThresh));
-        pwmSpeed = constrain(pwmSpeed, 0, 255);                // Map Average Temperature to PWM Speed
+        pwmSpeed = map(averageTemp, tempThresh, 40, 0, 255);
     }
     else
     {
